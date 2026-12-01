@@ -19,12 +19,11 @@ namespace SistemaHotel.Client.Servicios.Implementacion
             return response!;
         }
 
-        public async Task<bool> Editar(ClienteDTO entidad)
+        public async Task<ResponseDTO<ClienteDTO>> Editar(ClienteDTO entidad)
         {
             var result = await _http.PutAsJsonAsync("api/cliente/Editar", entidad);
             var response = await result.Content.ReadFromJsonAsync<ResponseDTO<ClienteDTO>>();
-
-            return response!.status;
+            return response!;
         }
 
         public async Task<bool> Eliminar(int id)

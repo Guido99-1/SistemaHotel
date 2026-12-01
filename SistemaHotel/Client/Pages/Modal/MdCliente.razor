@@ -1,140 +1,414 @@
 ﻿@inject IClienteServicio _clienteServicio
+@inject SweetAlertService Swal
 @attribute [Authorize(Roles = "Administrador,Gerencia,Reservas,Recepcionista")]
 @inject ISnackbar _snackBar
 
-<MudDialog Style="width: 500px;">
+<MudDialog ClassContent="dialog-content-custom" ClassActions="dialog-actions-custom">
+
+    <TitleContent>
+        <div class="dialog-header">
+            <div class="dialog-header-icon">
+                <MudIcon Icon="@(_cliente.IdCliente != 0 ? Icons.Material.Filled.EditNote : Icons.Material.Filled.PersonAddAlt1)"
+                         Style="color: #5C8DC2; font-size: 28px;" />
+            </div>
+            <div>
+                <MudText Typo="Typo.h6" Style="font-weight: 700; color: #424E5F; line-height: 1.2;">
+                    @(_cliente.IdCliente != 0 ? "Editar Cliente" : "Nuevo Cliente")
+                </MudText>
+                <MudText Typo="Typo.caption" Style="color: #6B7280;">
+                    @(_cliente.IdCliente != 0 ? "Actualiza los datos del huésped" : "Registra un nuevo huésped en el sistema")
+                </MudText>
+            </div>
+        </div>
+    </TitleContent>
 
     <DialogContent>
-        <MudContainer Class="m-0 p-0">
+        <MudForm @ref="_form" ValidationDelay="0">
 
-            <EditForm Model="@_cliente">
-
+            <!-- SECCIÓN: IDENTIFICACIÓN -->
+            <div class="section-card">
+                <div class="section-header">
+                    <MudIcon Icon="@Icons.Material.Filled.Badge" Style="color: #5C8DC2; font-size: 18px;" />
+                    <span class="section-title">Identificación</span>
+                </div>
                 <MudGrid Spacing="2">
-                    <MudItem xs="12" sm="6">
+                    <MudItem xs="12" sm="5">
                         <MudSelect T="string"
-                                   @bind-Value="@_cliente.TipoDocumento"
+                                   Value="@_cliente.TipoDocumento"
+                                   ValueChanged="@OnTipoDocumentoChanged"
                                    Label="Tipo Documento"
                                    Variant="Variant.Outlined"
                                    Margin="Margin.Dense"
-                                   Adornment="Adornment.End"
-                                   AdornmentIcon="@Icons.Material.Filled.Badge"
                                    AnchorOrigin="Origin.BottomCenter"
-                                   For="@(() => _cliente.TipoDocumento)">
-                            <MudSelectItem Value="@("Cédula")">Cédula</MudSelectItem>
-                            <MudSelectItem Value="@("RUC")">RUC</MudSelectItem>
-                            <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
+                                   Required="true"
+                                   RequiredError="Obligatorio">
+                            <MudSelectItem Value="@("Cédula")">
+                                <div class="d-flex align-center" style="gap: 8px;">
+                                    <MudIcon Icon="@Icons.Material.Filled.ContactPage" Style="color: #5C8DC2; font-size: 18px;" />
+                                    <span>Cédula</span>
+                                </div>
+                            </MudSelectItem>
+                            <MudSelectItem Value="@("RUC")">
+                                <div class="d-flex align-center" style="gap: 8px;">
+                                    <MudIcon Icon="@Icons.Material.Filled.Business" Style="color: #6FA776; font-size: 18px;" />
+                                    <span>RUC</span>
+                                </div>
+                            </MudSelectItem>
+                            <MudSelectItem Value="@("Pasaporte")">
+                                <div class="d-flex align-center" style="gap: 8px;">
+                                    <MudIcon Icon="@Icons.Material.Filled.MenuBook" Style="color: #E8A668; font-size: 18px;" />
+                                    <span>Pasaporte</span>
+                                </div>
+                            </MudSelectItem>
                         </MudSelect>
                     </MudItem>
 
-                    <MudItem xs="12" sm="6">
+                    <MudItem xs="12" sm="7">
                         <MudTextField @bind-Value="@_cliente.Documento"
-                                      Label="Documento"
+                                      Label="Número de Documento"
+                                      Placeholder="@GetPlaceholderDocumento()"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
-                                      Adornment="Adornment.End"
-                                      AdornmentIcon="@Icons.Material.Filled.Badge"
-                                      For="@(() => _cliente.Documento)" />
+                                      Immediate="true"
+                                      Required="true"
+                                      RequiredError="El documento es obligatorio"
+                                      Validation="@(new Func<string, string?>(ValidarDocumento))"
+                                      HelperText="@GetHelperDocumento()"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Numbers" />
                     </MudItem>
+                </MudGrid>
+            </div>
 
+            <!-- SECCIÓN: DATOS PERSONALES -->
+            <div class="section-card">
+                <div class="section-header">
+                    <MudIcon Icon="@Icons.Material.Filled.Person" Style="color: #6FA776; font-size: 18px;" />
+                    <span class="section-title">Datos Personales</span>
+                </div>
+                <MudGrid Spacing="2">
                     <MudItem xs="12">
                         <MudTextField @bind-Value="@_cliente.NombreCompleto"
                                       Label="Nombre Completo"
+                                      Placeholder="Nombres y apellidos"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
-                                      Adornment="Adornment.End"
-                                      AdornmentIcon="@Icons.Material.Filled.Person"
-                                      For="@(() => _cliente.NombreCompleto)" />
+                                      Immediate="true"
+                                      Required="true"
+                                      RequiredError="El nombre es obligatorio"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Person" />
                     </MudItem>
+                </MudGrid>
+            </div>
 
+            <!-- SECCIÓN: CONTACTO -->
+            <div class="section-card">
+                <div class="section-header">
+                    <MudIcon Icon="@Icons.Material.Filled.ContactMail" Style="color: #E8A668; font-size: 18px;" />
+                    <span class="section-title">Contacto</span>
+                </div>
+                <MudGrid Spacing="2">
                     <MudItem xs="12">
                         <MudTextField @bind-Value="@_cliente.Correo"
-                                      Label="Correo"
+                                      Label="Correo Electrónico"
+                                      Placeholder="nombre@dominio.com"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
-                                      Adornment="Adornment.End"
-                                      AdornmentIcon="@Icons.Material.Filled.Email"
-                                      For="@(() => _cliente.Correo)" />
+                                      Immediate="true"
+                                      Required="true"
+                                      RequiredError="El correo es obligatorio"
+                                      Validation="@(new Func<string, string?>(ValidarCorreo))"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Email" />
                     </MudItem>
 
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="@_cliente.Telefono"
-                                      Label="Telefono"
+                                      Label="Teléfono"
+                                      Placeholder="0999123456"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
-                                      Adornment="Adornment.End"
-                                      AdornmentIcon="@Icons.Material.Filled.Phone"
-                                      For="@(() => _cliente.Telefono)" />
+                                      Immediate="true"
+                                      Required="true"
+                                      RequiredError="El teléfono es obligatorio"
+                                      Validation="@(new Func<string, string?>(ValidarTelefono))"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.Phone" />
                     </MudItem>
 
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="@_cliente.Direccion"
-                                      Label="Direccion"
+                                      Label="Dirección"
+                                      Placeholder="Ciudad / Sector"
                                       Variant="Variant.Outlined"
                                       Margin="Margin.Dense"
-                                      Adornment="Adornment.End"
-                                      AdornmentIcon="@Icons.Material.Filled.LocationOn"
-                                      For="@(() => _cliente.Direccion)" />
+                                      Immediate="true"
+                                      Required="true"
+                                      RequiredError="La dirección es obligatoria"
+                                      Adornment="Adornment.Start"
+                                      AdornmentIcon="@Icons.Material.Filled.LocationOn" />
                     </MudItem>
                 </MudGrid>
+            </div>
 
-            </EditForm>
-
-        </MudContainer>
-
+        </MudForm>
     </DialogContent>
+
     <DialogActions>
-        <MudButton Variant="Variant.Filled" Color="Color.Default" OnClick="Cancel">Cancelar</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Guardar">Guardar</MudButton>
+        <div class="dialog-actions-row">
+            <MudButton OnClick="Cancel"
+                       Variant="Variant.Outlined"
+                       Disabled="@_guardando"
+                       StartIcon="@Icons.Material.Filled.Close"
+                       Style="border-color: #E5E7EB; color: #424E5F; text-transform: none; border-radius: 10px; font-weight: 600; padding: 6px 20px;">
+                Cancelar
+            </MudButton>
+            <MudButton OnClick="Guardar"
+                       Variant="Variant.Filled"
+                       Disabled="@_guardando"
+                       StartIcon="@(_guardando ? null : Icons.Material.Filled.Save)"
+                       Style="background: #5C8DC2; color: #fff; text-transform: none; border-radius: 10px; font-weight: 600; padding: 6px 24px;">
+                @if (_guardando)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="mr-2" Style="color: #fff;" />
+                    <span>Guardando...</span>
+                }
+                else
+                {
+                    <span>@(_cliente.IdCliente != 0 ? "Guardar Cambios" : "Crear Cliente")</span>
+                }
+            </MudButton>
+        </div>
     </DialogActions>
 </MudDialog>
 
+<style>
+    .dialog-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 4px 0;
+    }
+    .dialog-header-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #EBF2F9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .dialog-content-custom {
+        background: #FAFBFC;
+        padding: 20px 24px !important;
+        min-width: 520px;
+    }
+    .dialog-actions-custom {
+        padding: 16px 24px !important;
+        border-top: 1px solid #E5E7EB;
+        background: #fff;
+    }
+    .dialog-actions-row {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+        justify-content: flex-end;
+    }
+    .section-card {
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 14px;
+    }
+    .section-card:last-child {
+        margin-bottom: 0;
+    }
+    .section-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #F0F2F5;
+    }
+    .section-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #424E5F;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Reduce el ancho mínimo en móviles */
+    @@media (max-width: 600px) {
+        .dialog-content-custom {
+            min-width: 100%;
+            padding: 16px !important;
+        }
+    }
+</style>
+
 @code {
-    [Parameter]
-    public ClienteDTO _cliente { get; set; } = new ClienteDTO();
+    [Parameter] public ClienteDTO _cliente { get; set; } = new ClienteDTO();
+    [CascadingParameter] MudDialogInstance MudDialog { get; set; }
 
+    private MudForm _form;
+    private bool _guardando = false;
 
-    [CascadingParameter]
-    MudDialogInstance MudDialog { get; set; }
+    // ─────────────────────────────────────────
+    // Validadores en vivo
+    // ─────────────────────────────────────────
 
-    protected override async Task OnInitializedAsync()
+    private string? ValidarDocumento(string documento)
     {
+        if (string.IsNullOrWhiteSpace(documento))
+            return "El documento es obligatorio";
 
+        var tipo = _cliente.TipoDocumento?.Trim().ToUpperInvariant() ?? "";
+
+        if (tipo == "CÉDULA" || tipo == "CEDULA")
+        {
+            if (!documento.All(char.IsDigit))
+                return "La cédula solo debe contener números";
+            if (documento.Length != 10)
+                return $"La cédula debe tener 10 dígitos (tienes {documento.Length})";
+        }
+        else if (tipo == "RUC")
+        {
+            if (!documento.All(char.IsDigit))
+                return "El RUC solo debe contener números";
+            if (documento.Length != 13)
+                return $"El RUC debe tener 13 dígitos (tienes {documento.Length})";
+        }
+        else if (tipo == "PASAPORTE")
+        {
+            if (documento.Length < 5 || documento.Length > 20)
+                return "El pasaporte debe tener entre 5 y 20 caracteres";
+            if (!documento.All(c => char.IsLetterOrDigit(c) || c == '-'))
+                return "El pasaporte solo permite letras, números y guiones";
+        }
+
+        return null;
     }
 
-    private void Cancel()
+    private string? ValidarCorreo(string correo)
     {
-        MudDialog.Cancel();
+        if (string.IsNullOrWhiteSpace(correo))
+            return "El correo es obligatorio";
+        if (!correo.Contains('@'))
+            return "El correo debe contener '@'";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(correo, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            return "Formato inválido (ej: nombre@dominio.com)";
+        return null;
     }
+
+    private string? ValidarTelefono(string telefono)
+    {
+        if (string.IsNullOrWhiteSpace(telefono))
+            return "El teléfono es obligatorio";
+        if (!telefono.All(c => char.IsDigit(c) || c == '+' || c == ' ' || c == '-'))
+            return "Solo números, +, espacios o guiones";
+        var soloDigitos = telefono.Where(char.IsDigit).Count();
+        if (soloDigitos < 7)
+            return "Mínimo 7 dígitos";
+        return null;
+    }
+
+    private async Task OnTipoDocumentoChanged(string nuevoTipo)
+    {
+        _cliente.TipoDocumento = nuevoTipo;
+        if (_form != null)
+            await _form.Validate();
+    }
+
+    private string GetHelperDocumento()
+    {
+        var tipo = _cliente.TipoDocumento?.Trim().ToUpperInvariant() ?? "";
+        return tipo switch
+        {
+            "CÉDULA" or "CEDULA" => "10 dígitos numéricos",
+            "RUC" => "13 dígitos numéricos",
+            "PASAPORTE" => "5 a 20 caracteres (letras, números, guiones)",
+            _ => "Selecciona primero el tipo de documento"
+        };
+    }
+
+    private string GetPlaceholderDocumento()
+    {
+        var tipo = _cliente.TipoDocumento?.Trim().ToUpperInvariant() ?? "";
+        return tipo switch
+        {
+            "CÉDULA" or "CEDULA" => "1804742530",
+            "RUC" => "1804742530001",
+            "PASAPORTE" => "AB123456",
+            _ => ""
+        };
+    }
+
+    // ─────────────────────────────────────────
+    // Acciones
+    // ─────────────────────────────────────────
+
+    private void Cancel() => MudDialog.Cancel();
+
     private async Task Guardar()
     {
-        if (string.IsNullOrWhiteSpace(_cliente.TipoDocumento) || string.IsNullOrWhiteSpace(_cliente.Documento) || 
-        string.IsNullOrWhiteSpace(_cliente.NombreCompleto) || string.IsNullOrWhiteSpace(_cliente.Correo) 
-        || string.IsNullOrWhiteSpace(_cliente.Telefono) || string.IsNullOrWhiteSpace(_cliente.Direccion)
-        )
+        if (_form == null) return;
+
+        await _form.Validate();
+
+        if (!_form.IsValid)
+        {
+            await Swal.FireAsync("Datos incompletos",
+                "Revisa los campos marcados en rojo antes de guardar.",
+                "warning");
             return;
-
-        string _mensaje = "";
-        bool _resultado;
-
-        if (_cliente.IdCliente != 0)
-        {
-            _resultado = await _clienteServicio.Editar(_cliente);
-            _mensaje = "Cliente fue modificado";
-        }
-        else
-        {
-            var response = await _clienteServicio.Crear(_cliente);
-            _resultado = response.status;
-            _mensaje = "Cliente fue creado";
         }
 
-        if (_resultado)
-        {
-            _snackBar.Add(_mensaje, Severity.Success, a => a.VisibleStateDuration = 1000);
-            MudDialog.Close(DialogResult.Ok(true));
-        }
-        else
-            _snackBar.Add("Error al guardar cambios", Severity.Error, a => a.VisibleStateDuration = 1000);
+        _guardando = true;
 
+        try
+        {
+            string _mensajeOk;
+            ResponseDTO<ClienteDTO> response;
+
+            if (_cliente.IdCliente != 0)
+            {
+                response = await _clienteServicio.Editar(_cliente);
+                _mensajeOk = "Cliente modificado correctamente";
+            }
+            else
+            {
+                response = await _clienteServicio.Crear(_cliente);
+                _mensajeOk = "Cliente creado correctamente";
+            }
+
+            if (response != null && response.status)
+            {
+                _snackBar.Add(_mensajeOk, Severity.Success, a => a.VisibleStateDuration = 1500);
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                var msgServidor = response?.msg;
+                if (string.IsNullOrWhiteSpace(msgServidor))
+                    msgServidor = "El servidor rechazó la operación sin un mensaje específico.";
+
+                await Swal.FireAsync("No se pudo guardar", msgServidor, "warning");
+            }
+        }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error de conexión",
+                $"No se pudo comunicar con el servidor: {ex.Message}",
+                "error");
+        }
+        finally
+        {
+            _guardando = false;
+        }
     }
 }

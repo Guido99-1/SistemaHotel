@@ -65,55 +65,67 @@
                         <MudText Typo="Typo.h6" Style="font-weight: 600; color: #424E5F;">Cliente</MudText>
                     </div>
                     <div class="pa-4">
-                        <MudGrid Spacing="2" Class="mb-3">
-                            <MudItem xs="12" md="6">
-                                <MudButton Variant="Variant.Outlined"
-                                           FullWidth="true"
-                                           Size="Size.Large"
-                                           StartIcon="@Icons.Material.Filled.Search"
-                                           OnClick="Buscar"
-                                           Style="border-color: #5C8DC2; color: #5C8DC2; text-transform: none; border-radius: 10px;">
-                                    Buscar cliente
-                                </MudButton>
-                            </MudItem>
-                            <MudItem xs="12" md="6">
-                                <MudButton Variant="Variant.Filled"
-                                           FullWidth="true"
-                                           Size="Size.Large"
-                                           StartIcon="@Icons.Material.Filled.PersonAdd"
-                                           OnClick="CrearCliente"
-                                           Style="background: #6FA776; color: #fff; text-transform: none; border-radius: 10px; font-weight: 600;">
-                                    Nuevo cliente
-                                </MudButton>
-                            </MudItem>
-                        </MudGrid>
+                        @if (_clienteDTO == null || _clienteDTO.IdCliente <= 0)
+                        {
+                            <MudButton Variant="Variant.Outlined"
+                                       FullWidth="true"
+                                       Size="Size.Large"
+                                       StartIcon="@Icons.Material.Filled.Search"
+                                       OnClick="Buscar"
+                                       Style="border-color: #5C8DC2; color: #5C8DC2; text-transform: none; border-radius: 10px;"
+                                       Class="mb-3">
+                                Buscar cliente
+                            </MudButton>
+                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true">
+                                Si el huésped aún no existe en el sistema, regístralo primero desde la pantalla
+                                <strong>Clientes</strong> (menú lateral) y luego vuelve aquí para buscarlo.
+                            </MudAlert>
+                        }
+                        else
+                        {
+                            <!-- Tarjeta cliente seleccionado -->
+                            <div class="cliente-card mb-3">
+                                <div class="d-flex align-center" style="gap: 12px; flex: 1;">
+                                    <div class="cliente-avatar">
+                                        <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Style="color: #5C8DC2; font-size: 36px;" />
+                                    </div>
+                                    <div>
+                                        <MudText Typo="Typo.body1" Style="font-weight: 700; color: #424E5F;">
+                                            @_clienteDTO.NombreCompleto
+                                        </MudText>
+                                        <MudText Typo="Typo.caption" Style="color: #6B7280;">
+                                            @_clienteDTO.TipoDocumento: @_clienteDTO.Documento
+                                        </MudText>
+                                    </div>
+                                </div>
+                                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                               Size="Size.Small"
+                                               Style="color: #6B7280;"
+                                               OnClick="@(() => _clienteDTO = new ClienteDTO())" />
+                            </div>
 
-                        <MudGrid Spacing="2">
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.TipoDocumento" Label="Tipo Documento"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.Documento" Label="Documento"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.NombreCompleto" Label="Nombre Completo"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.Correo" Label="Correo"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.Telefono" Label="Teléfono"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                            <MudItem xs="12">
-                                <MudTextField @bind-Value="_clienteDTO.Direccion" Label="Dirección"
-                                              Disabled="@(!_crearCliente)" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                            </MudItem>
-                        </MudGrid>
+                            <!-- Datos del cliente (solo lectura) -->
+                            <MudGrid Spacing="2">
+                                <MudItem xs="12" md="6">
+                                    <div class="info-row">
+                                        <MudIcon Icon="@Icons.Material.Filled.Email" Style="color: #9CA3AF; font-size: 18px;" />
+                                        <span style="color: #424E5F;">@(string.IsNullOrEmpty(_clienteDTO.Correo) ? "—" : _clienteDTO.Correo)</span>
+                                    </div>
+                                </MudItem>
+                                <MudItem xs="12" md="6">
+                                    <div class="info-row">
+                                        <MudIcon Icon="@Icons.Material.Filled.Phone" Style="color: #9CA3AF; font-size: 18px;" />
+                                        <span style="color: #424E5F;">@(string.IsNullOrEmpty(_clienteDTO.Telefono) ? "—" : _clienteDTO.Telefono)</span>
+                                    </div>
+                                </MudItem>
+                                <MudItem xs="12">
+                                    <div class="info-row">
+                                        <MudIcon Icon="@Icons.Material.Filled.LocationOn" Style="color: #9CA3AF; font-size: 18px;" />
+                                        <span style="color: #424E5F;">@(string.IsNullOrEmpty(_clienteDTO.Direccion) ? "—" : _clienteDTO.Direccion)</span>
+                                    </div>
+                                </MudItem>
+                            </MudGrid>
+                        }
                     </div>
                 </div>
 
@@ -224,6 +236,9 @@
     .resumen-label { display: flex; align-items: center; gap: 8px; color: #424E5F; font-weight: 500; font-size: 0.9rem; }
     .resumen-value { font-weight: 700; font-size: 1rem; }
     .saldo-banner { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: linear-gradient(135deg, #5C8DC2 0%, #424E5F 100%); border-radius: 12px; }
+    .cliente-card { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #EBF2F9; border: 1px solid #D7E3F1; border-radius: 12px; }
+    .cliente-avatar { width: 48px; height: 48px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .info-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #FAFBFC; border: 1px solid #E5E7EB; border-radius: 8px; font-size: 0.9rem; }
 </style>
 
 @code {
@@ -233,8 +248,6 @@
 
     private ClienteDTO _clienteDTO = new();
     private ReservaDTO _reservaDTO = new();
-
-    private bool _crearCliente = false;
 
     private DateTime? fechaInicio = DateTime.Today;
     private DateTime? fechaFin = DateTime.Today;
@@ -263,13 +276,6 @@
         }
     }
 
-    private Task CrearCliente()
-    {
-        _crearCliente = true;
-        _clienteDTO = new ClienteDTO();
-        return Task.CompletedTask;
-    }
-
     private async Task Buscar()
     {
         DialogOptions options = new()
@@ -283,7 +289,6 @@
 
         if (!resultado.Canceled && resultado.Data is ClienteDTO cliente)
         {
-            _crearCliente = false;
             _clienteDTO = cliente;
         }
     }
@@ -333,23 +338,12 @@
             return;
         }
 
-        if (_clienteDTO == null || string.IsNullOrWhiteSpace(_clienteDTO.NombreCompleto))
+        if (_clienteDTO == null || _clienteDTO.IdCliente <= 0)
         {
-            await Swal.FireAsync("Error", "Debe seleccionar o crear un cliente.", "warning");
+            await Swal.FireAsync("Falta cliente",
+                "Debes buscar y seleccionar un cliente registrado. Si no existe, regístralo primero desde la pantalla Clientes.",
+                "warning");
             return;
-        }
-
-        if (_crearCliente)
-        {
-            var respCliente = await _clienteServicio.Crear(_clienteDTO);
-
-            if (!respCliente.status)
-            {
-                await Swal.FireAsync("Error", "No se pudo registrar el cliente.", "error");
-                return;
-            }
-
-            _clienteDTO = respCliente.value;
         }
 
         var adelanto = _reservaDTO.Adelanto ?? 0m;
