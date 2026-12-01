@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using SistemaHotel.Server.Models;
 using SistemaHotel.Server.Repositorio.Contratos;
 using SistemaHotel.Server.Repositorio.Implementacion;
+using SistemaHotel.Server.Utilidades;
 using SistemaHotel.Shared;
 
 namespace SistemaHotel.Server.Controllers
@@ -54,6 +55,16 @@ namespace SistemaHotel.Server.Controllers
             ResponseDTO<ClienteDTO> _ResponseDTO = new ResponseDTO<ClienteDTO>();
             try
             {
+                // ✅ Validar documento ecuatoriano (cédula / RUC / pasaporte)
+                var (validoDoc, msgDoc) = EcuadorianDocumentValidator.Validar(request.TipoDocumento, request.Documento);
+                if (!validoDoc)
+                    return BadRequest(new ResponseDTO<ClienteDTO> { status = false, msg = msgDoc });
+
+                // ✅ Validar correo si viene
+                if (!string.IsNullOrWhiteSpace(request.Correo) &&
+                    !System.Text.RegularExpressions.Regex.IsMatch(request.Correo, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                    return BadRequest(new ResponseDTO<ClienteDTO> { status = false, msg = "El formato del correo no es válido." });
+
                 Cliente _categoria = _mapper.Map<Cliente>(request);
 
                 Cliente _categoriaCreada = await _clienteRepositorio.Crear(_categoria);
@@ -79,6 +90,16 @@ namespace SistemaHotel.Server.Controllers
             ResponseDTO<ClienteDTO> _ResponseDTO = new ResponseDTO<ClienteDTO>();
             try
             {
+                // ✅ Validar documento ecuatoriano (cédula / RUC / pasaporte)
+                var (validoDoc, msgDoc) = EcuadorianDocumentValidator.Validar(request.TipoDocumento, request.Documento);
+                if (!validoDoc)
+                    return BadRequest(new ResponseDTO<ClienteDTO> { status = false, msg = msgDoc });
+
+                // ✅ Validar correo si viene
+                if (!string.IsNullOrWhiteSpace(request.Correo) &&
+                    !System.Text.RegularExpressions.Regex.IsMatch(request.Correo, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                    return BadRequest(new ResponseDTO<ClienteDTO> { status = false, msg = "El formato del correo no es válido." });
+
                 Cliente _modelo = _mapper.Map<Cliente>(request);
                 Cliente _modeloParaEditar = await _clienteRepositorio.Obtener(u => u.IdCliente == _modelo.IdCliente);
 

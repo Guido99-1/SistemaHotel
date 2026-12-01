@@ -599,6 +599,9 @@
                                             <MudText Typo="Typo.h4" Style="color: #1F2937; font-weight: 700; line-height: 1.2;">
                                                 @dto.ReservasGerenciaNormal
                                             </MudText>
+                                            <MudText Typo="Typo.body2" Style="color: #5C8DC2; font-weight: 600;">
+                                                $@dto.IngresosGerenciaNormal.ToString("N2")
+                                            </MudText>
                                             <MudText Typo="Typo.caption" Style="color: #6B7280;">tarifa $15/persona</MudText>
                                         </div>
                                     </MudStack>
@@ -617,6 +620,9 @@
                                             <MudText Typo="Typo.caption" Style="color: #6B7280; letter-spacing: 0.5px; font-size: 11px;">DÍAS FESTIVOS</MudText>
                                             <MudText Typo="Typo.h4" Style="color: #1F2937; font-weight: 700; line-height: 1.2;">
                                                 @dto.ReservasGerenciaFestivo
+                                            </MudText>
+                                            <MudText Typo="Typo.body2" Style="color: #E8A668; font-weight: 600;">
+                                                $@dto.IngresosGerenciaFestivo.ToString("N2")
                                             </MudText>
                                             <MudText Typo="Typo.caption" Style="color: #6B7280;">tarifa $20/persona</MudText>
                                         </div>

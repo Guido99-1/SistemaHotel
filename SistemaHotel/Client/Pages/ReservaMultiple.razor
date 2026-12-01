@@ -734,11 +734,16 @@
 
         try
         {
+            // ✅ Fechas puras (sin zona horaria) para que el servidor las interprete
+            // como el mismo día calendario sin importar su ubicación (Chicago/UTC).
+            var fEntrada = DateTime.SpecifyKind((FechaEntrada ?? DateTime.Today).Date, DateTimeKind.Unspecified);
+            var fSalida = DateTime.SpecifyKind((FechaSalida ?? DateTime.Today.AddDays(1)).Date, DateTimeKind.Unspecified);
+
             var request = new CrearReservaMultipleDTO
             {
                 IdCliente = ClienteSeleccionado!.IdCliente,
-                FechaEntrada = FechaEntrada ?? DateTime.Today,
-                FechaSalida = FechaSalida ?? DateTime.Today.AddDays(1),
+                FechaEntrada = fEntrada,
+                FechaSalida = fSalida,
                 MontoTotal = MontoTotal,
                 Adelanto = MontoAnticipado,
                 Observacion = Observacion,

@@ -24,7 +24,7 @@
                 <MudText>@context.User.Claims.Where(c => c.Type == ClaimTypes.Email).Select(c => c.Value).SingleOrDefault()</MudText>
             </Authorized>
         </AuthorizeView>
-        
+
         <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit" OnClick="CerrarSesion" />
     </MudAppBar>
     <MudDrawer @bind-Open="_drawerOpen" Elevation="1">

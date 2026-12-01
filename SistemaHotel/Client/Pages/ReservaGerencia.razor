@@ -318,8 +318,10 @@
             {
                 IdCliente = data.IdCliente,
                 IdHabitacion = data.IdHabitacion,
-                FechaEntrada = data.FechaEntrada,
-                FechaSalidaReserva = data.FechaSalida,
+                // ✅ Fechas puras (sin zona horaria) para que el servidor las interprete
+                // como el mismo día calendario sin importar su ubicación (Chicago/UTC).
+                FechaEntrada = DateTime.SpecifyKind(data.FechaEntrada.Date, DateTimeKind.Unspecified),
+                FechaSalidaReserva = DateTime.SpecifyKind(data.FechaSalida.Date, DateTimeKind.Unspecified),
                 PrecioInicial = data.MontoTotal,
                 Adelanto = data.Adelanto,
                 Observacion = data.Observacion,

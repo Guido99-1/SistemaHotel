@@ -375,8 +375,10 @@
         _reservaDTO.IdHabitacion = idHabitacion;
         _reservaDTO.IdCliente = _clienteDTO.IdCliente;
 
-        _reservaDTO.FechaEntrada = fechaInicio;
-        _reservaDTO.FechaSalidaReserva = fechaFin;
+        // ✅ Enviar las fechas como fecha pura (sin zona horaria) para que el servidor,
+        // sin importar su ubicación (Chicago/UTC), las interprete como el mismo día calendario.
+        _reservaDTO.FechaEntrada = DateTime.SpecifyKind(fechaInicio.Value.Date, DateTimeKind.Unspecified);
+        _reservaDTO.FechaSalidaReserva = DateTime.SpecifyKind(fechaFin.Value.Date, DateTimeKind.Unspecified);
         _reservaDTO.PrecioInicial = precioEstimado;
 
         var response = await _reservaServicio.Crear(_reservaDTO);

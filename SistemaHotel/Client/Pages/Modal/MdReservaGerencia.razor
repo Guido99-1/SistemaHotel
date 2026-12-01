@@ -1,6 +1,8 @@
 @using SistemaHotel.Shared
+@using SistemaHotel.Client.Servicios.Contratos
 @inject SweetAlertService Swal
 @inject IDialogService _dialogServicio
+@inject IClienteServicio _clienteServicio
 
 <MudDialog Style="min-width: 520px;">
     <DialogContent>
@@ -25,37 +27,29 @@
                 </MudStack>
             </MudPaper>
 
-            <!-- Cliente (genérico, se puede cambiar) -->
+            <!-- Cliente FIJO de gerencia (no editable) -->
             <MudGrid Spacing="2">
                 <MudItem xs="12">
                     @if (ClienteSeleccionado == null)
                     {
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   FullWidth="true"
-                                   StartIcon="@Icons.Material.Filled.PersonSearch"
-                                   OnClick="BuscarCliente">
-                            Seleccionar Cliente
-                        </MudButton>
+                        <MudPaper Elevation="0" Class="pa-3 rounded-lg d-flex align-center justify-center" Style="background-color: #f5f5f5; gap: 8px;">
+                            <MudProgressCircular Size="Size.Small" Indeterminate="true" Color="Color.Primary" />
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">Cargando cliente de gerencia...</MudText>
+                        </MudPaper>
                     }
                     else
                     {
                         <MudPaper Elevation="0" Class="pa-2 rounded-lg" Style="background-color: #f5f5f5;">
-                            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
-                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
-                                    <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Primary" />
-                                    <MudStack Spacing="0">
-                                        <MudText Typo="Typo.body2" Class="fw-700">
-                                            @ClienteSeleccionado.NombreCompleto
-                                        </MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                            @ClienteSeleccionado.TipoDocumento: @ClienteSeleccionado.Documento
-                                        </MudText>
-                                    </MudStack>
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1">
+                                <MudIcon Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Primary" />
+                                <MudStack Spacing="0">
+                                    <MudText Typo="Typo.body2" Class="fw-700">
+                                        @ClienteSeleccionado.NombreCompleto
+                                    </MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                        @ClienteSeleccionado.TipoDocumento: @ClienteSeleccionado.Documento
+                                    </MudText>
                                 </MudStack>
-                                <MudIconButton Icon="@Icons.Material.Filled.Close"
-                                               Size="Size.Small"
-                                               OnClick="@(() => ClienteSeleccionado = null)" />
                             </MudStack>
                         </MudPaper>
                     }
@@ -242,23 +236,73 @@
         return EsDiaFestivo ? "color: #e65100;" : "color: #2e7d32;";
     }
 
-    private async Task BuscarCliente()
+    // ── Datos fijos del cliente de Reservas Gerencia ──────────────────────
+    private const string GERENCIA_DOCUMENTO   = "1804742532001";
+    private const string GERENCIA_TIPODOC     = "RUC";
+    private const string GERENCIA_NOMBRE      = "William Raul Mariño Balseca";
+    private const string GERENCIA_CORREO      = "williamr89@hotmail.com";
+    private const string GERENCIA_TELEFONO    = "0999251048";
+    private const string GERENCIA_DIRECCION   = "Baños";
+
+    protected override async Task OnInitializedAsync()
     {
-        var options = new DialogOptions
-        {
-            Position = DialogPosition.TopCenter,
-            NoHeader = true,
-            MaxWidth = MaxWidth.Medium,
-            FullWidth = true
-        };
+        await CargarClienteGerencia();
+    }
 
-        var dialogo = _dialogServicio.Show<MdClientes>("", options);
-        var resultado = await dialogo.Result;
-
-        if (!resultado.Canceled && resultado.Data is ClienteDTO cliente)
+    /// <summary>
+    /// Carga el cliente fijo de gerencia. Si no existe en la BD, lo crea automáticamente.
+    /// </summary>
+    private async Task CargarClienteGerencia()
+    {
+        try
         {
-            ClienteSeleccionado = cliente;
+            var respLista = await _clienteServicio.Lista();
+            ClienteDTO? clienteExistente = null;
+
+            if (respLista.status && respLista.value != null)
+            {
+                clienteExistente = respLista.value
+                    .FirstOrDefault(c => c.Documento == GERENCIA_DOCUMENTO);
+            }
+
+            if (clienteExistente != null)
+            {
+                ClienteSeleccionado = clienteExistente;
+            }
+            else
+            {
+                // No existe → crearlo
+                var nuevoCliente = new ClienteDTO
+                {
+                    TipoDocumento  = GERENCIA_TIPODOC,
+                    Documento      = GERENCIA_DOCUMENTO,
+                    NombreCompleto = GERENCIA_NOMBRE,
+                    Correo         = GERENCIA_CORREO,
+                    Telefono       = GERENCIA_TELEFONO,
+                    Direccion      = GERENCIA_DIRECCION
+                };
+
+                var respCrear = await _clienteServicio.Crear(nuevoCliente);
+                if (respCrear.status && respCrear.value != null)
+                {
+                    ClienteSeleccionado = respCrear.value;
+                }
+                else
+                {
+                    await Swal.FireAsync("Error",
+                        $"No se pudo preparar el cliente de gerencia: {respCrear.msg}",
+                        "error");
+                }
+            }
         }
+        catch (Exception ex)
+        {
+            await Swal.FireAsync("Error",
+                $"No se pudo cargar el cliente de gerencia: {ex.Message}",
+                "error");
+        }
+
+        StateHasChanged();
     }
 
     private void Cancel() => MudDialog.Cancel();
@@ -273,10 +317,13 @@
             return;
         }
 
-        // Construir observación simple: GERENCIA + Noches + Observación opcional
+        // ✅ Encoding: GERENCIA + FESTIVO/NORMAL + Noches + observación opcional.
+        // El tag FESTIVO/NORMAL permite identificar el tipo de tarifa de forma confiable
+        // sin depender de heurísticas de precio/personas en el Dashboard.
         var partesObservacion = new List<string>
         {
             "GERENCIA",
+            EsDiaFestivo ? "FESTIVO" : "NORMAL",
             Noches == 1 ? "1 noche" : $"{Noches} noches"
         };
 

@@ -75,12 +75,15 @@ namespace SistemaHotel.Server.Controllers
                 if (usuarioEncontrado != null && _passwordHashingService.VerifyPassword(loginRequest.Clave, usuarioEncontrado.Clave))
                 {
                     string token = _jwtService.GenerateToken(usuarioEncontrado.IdUsuario, usuarioEncontrado.Correo, usuarioEncontrado.IdRolUsuarioNavigation.Descripcion);
+                    string refreshToken = _jwtService.GenerateRefreshToken(usuarioEncontrado.IdUsuario);
                     UsuarioDTO usuarioDTO = _mapper.Map<UsuarioDTO>(usuarioEncontrado);
 
                     var loginResponse = new LoginResponseDTO
                     {
                         Token = token,
+                        RefreshToken = refreshToken,
                         ExpiresIn = _jwtService.GetTokenExpirationMinutes() * 60,
+                        RefreshExpiresIn = _jwtService.GetRefreshTokenExpirationDays() * 86400,
                         Usuario = usuarioDTO
                     };
 
@@ -97,6 +100,53 @@ namespace SistemaHotel.Server.Controllers
             {
                 _ResponseDTO = new ResponseDTO<LoginResponseDTO>() { status = false, msg = ex.Message, value = null };
                 return StatusCode(StatusCodes.Status500InternalServerError, _ResponseDTO);
+            }
+        }
+
+        /// <summary>
+        /// Renueva el access token usando un refresh token válido.
+        /// </summary>
+        [HttpPost]
+        [Route("Refresh")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Refresh([FromBody] RefreshRequestDTO request)
+        {
+            var response = new ResponseDTO<LoginResponseDTO>();
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.RefreshToken))
+                    return BadRequest(new ResponseDTO<LoginResponseDTO> { status = false, msg = "Refresh token requerido." });
+
+                var userId = _jwtService.ValidateRefreshToken(request.RefreshToken);
+                if (userId == null)
+                    return Unauthorized(new ResponseDTO<LoginResponseDTO> { status = false, msg = "Refresh token inválido o expirado." });
+
+                var query = await _usuarioRepositorio.Consultar(u => u.IdUsuario == userId.Value);
+                query = query.Include(r => r.IdRolUsuarioNavigation);
+                var usuario = query.FirstOrDefault();
+
+                if (usuario == null)
+                    return Unauthorized(new ResponseDTO<LoginResponseDTO> { status = false, msg = "Usuario no encontrado." });
+
+                var newAccessToken = _jwtService.GenerateToken(usuario.IdUsuario, usuario.Correo, usuario.IdRolUsuarioNavigation.Descripcion);
+                var newRefreshToken = _jwtService.GenerateRefreshToken(usuario.IdUsuario);
+
+                response.status = true;
+                response.msg = "ok";
+                response.value = new LoginResponseDTO
+                {
+                    Token = newAccessToken,
+                    RefreshToken = newRefreshToken,
+                    ExpiresIn = _jwtService.GetTokenExpirationMinutes() * 60,
+                    RefreshExpiresIn = _jwtService.GetRefreshTokenExpirationDays() * 86400,
+                    Usuario = _mapper.Map<UsuarioDTO>(usuario)
+                };
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new ResponseDTO<LoginResponseDTO> { status = false, msg = ex.Message });
             }
         }
 

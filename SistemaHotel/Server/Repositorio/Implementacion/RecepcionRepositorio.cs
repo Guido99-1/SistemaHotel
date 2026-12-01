@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SistemaHotel.Server.Models;
 using SistemaHotel.Server.Repositorio.Contratos;
+using SistemaHotel.Server.Utilidades;
 using SistemaHotel.Shared;
 using System.Globalization;
 using System.Linq;
@@ -13,10 +14,12 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
     {
 
         private readonly DbhotelBlazorContext _dbContext;
+        private readonly IFechaService _fechaService;
 
-        public RecepcionRepositorio(DbhotelBlazorContext dbContext)
+        public RecepcionRepositorio(DbhotelBlazorContext dbContext, IFechaService fechaService)
         {
             _dbContext = dbContext;
+            _fechaService = fechaService;
         }
 
         public async Task<IQueryable<Recepcion>> Consultar(Expression<Func<Recepcion, bool>> filtro = null)
@@ -51,8 +54,9 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
                 if (entidad.FechaSalida.Value.Date <= entidad.FechaEntrada.Value.Date)
                     throw new Exception("La fecha de salida debe ser mayor a la fecha de entrada.");
 
-                // ✅ FIX #6: validar fechas pasadas (defensa en backend, no confiar solo en UI)
-                if (entidad.FechaEntrada.Value.Date < DateTime.Today)
+                // ✅ FIX #6: validar fechas pasadas usando la zona horaria del hotel (Ecuador),
+                // no la del servidor (que puede estar en Chicago/UTC).
+                if (entidad.FechaEntrada.Value.Date < _fechaService.Today)
                     throw new Exception("La fecha de entrada no puede ser anterior a hoy.");
 
                 // 🔴 ==============================
@@ -207,6 +211,19 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
 
                 habitacion.IdEstadoHabitacion = 2;
                 _dbContext.Habitacions.Update(habitacion);
+
+                // ✅ Marcar la reserva asociada como FINALIZADA (si proviene de una reserva)
+                if (recepcion.IdReserva != null && recepcion.IdReserva > 0)
+                {
+                    var reservaAsociada = await _dbContext.Reservas
+                        .FirstOrDefaultAsync(r => r.IdReserva == recepcion.IdReserva);
+                    if (reservaAsociada != null)
+                    {
+                        reservaAsociada.EstadoReserva = "FINALIZADA";
+                        _dbContext.Reservas.Update(reservaAsociada);
+                    }
+                }
+
                 await _dbContext.SaveChangesAsync();
 
                 await tx.CommitAsync();

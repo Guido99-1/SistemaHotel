@@ -400,7 +400,13 @@
                 fechaEntrada = (reserva.FechaEntrada ?? DateTime.Today).Date;
                 fechaSalida = (reserva.FechaSalidaReserva ?? fechaEntrada.AddDays(1)).Date;
 
-                precioPorNoche = reserva.PrecioInicial ?? 0m;
+                // ✅ FIX: PrecioInicial de la reserva es el TOTAL, no el valor por noche.
+                // Dividimos entre las noches para obtener el precio por noche real,
+                // evitando que RecalcularPrecio() duplique/multiplique el total al disparar.
+                var nochesReserva = (fechaSalida - fechaEntrada).Days;
+                if (nochesReserva <= 0) nochesReserva = 1;
+
+                precioPorNoche = (reserva.PrecioInicial ?? 0m) / nochesReserva;
                 precioFinal = reserva.PrecioInicial ?? 0m;
 
                 _recepcionDTO = new RecepcionDTO

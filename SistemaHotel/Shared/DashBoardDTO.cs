@@ -87,6 +87,8 @@ namespace SistemaHotel.Shared
         public decimal IngresosGerenciaMesAnterior { get; set; }
         public int ReservasGerenciaFestivo { get; set; }
         public int ReservasGerenciaNormal { get; set; }
+        public decimal IngresosGerenciaFestivo { get; set; }
+        public decimal IngresosGerenciaNormal { get; set; }
         public List<IngresoDiaDTO> IngresosGerenciaDiarios { get; set; } = new();
         public List<ReservaProximaDTO> ReservasGerenciaRecientes { get; set; } = new();
     }

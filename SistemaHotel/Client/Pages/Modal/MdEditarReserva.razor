@@ -90,7 +90,6 @@
                                     <MudDatePicker Label="Fecha Entrada"
                                                    Date="@reserva.FechaEntrada"
                                                    DateChanged="OnEntradaChanged"
-                                                   MinDate="@MinEntrada"
                                                    DateFormat="dd/MM/yyyy"
                                                    Variant="Variant.Outlined"
                                                    Margin="Margin.Dense"
@@ -101,7 +100,6 @@
                                     <MudDatePicker Label="Fecha Salida"
                                                    Date="@reserva.FechaSalidaReserva"
                                                    DateChanged="OnSalidaChanged"
-                                                   MinDate="@(reserva.FechaEntrada ?? MinEntrada)"
                                                    DateFormat="dd/MM/yyyy"
                                                    Variant="Variant.Outlined"
                                                    Margin="Margin.Dense"
@@ -235,7 +233,7 @@
     // Aquí asumí que tu ReservaDTO incluye estas propiedades.
     private ReservaDTO reserva = new();
 
-    // Política: no permitir fechas pasadas si tu negocio es reservas futuras
+    // Fecha por defecto solo si la reserva viniera sin fecha (no es una restricción)
     private DateTime MinEntrada => DateTime.Today.AddDays(1);
 
     private bool esSoloLectura => (reserva.EstadoReserva?.Trim().ToUpper() == "FINALIZADA");
@@ -303,10 +301,7 @@
             reserva.FechaEntrada ??= MinEntrada;
             reserva.FechaSalidaReserva ??= reserva.FechaEntrada.Value.AddDays(1);
 
-            // Ajuste por seguridad: no dejar entrada < min
-            if (reserva.FechaEntrada.Value.Date < MinEntrada.Date)
-                reserva.FechaEntrada = MinEntrada;
-
+            // Coherencia mínima: la salida debe ser posterior a la entrada
             if (reserva.FechaSalidaReserva.Value.Date <= reserva.FechaEntrada.Value.Date)
                 reserva.FechaSalidaReserva = reserva.FechaEntrada.Value.AddDays(1);
         }
@@ -322,13 +317,10 @@
 
         var v = value.Value.Date;
 
-        // no permitir menor al mínimo
-        if (v < MinEntrada.Date)
-            v = MinEntrada.Date;
-
+        // Sin restricción de fecha mínima: se permite cualquier fecha (pasada, hoy o futura)
         reserva.FechaEntrada = v;
 
-        // asegurar salida > entrada
+        // asegurar salida > entrada (coherencia)
         if (reserva.FechaSalidaReserva is null || reserva.FechaSalidaReserva.Value.Date <= v)
             reserva.FechaSalidaReserva = v.AddDays(1);
 
@@ -406,13 +398,6 @@
         if (!entrada.HasValue || !salida.HasValue)
         {
             await Swal.FireAsync("Faltan fechas", "Debes ingresar Entrada y Salida.", "warning");
-            _tab = 0;
-            return;
-        }
-
-        if (entrada.Value < MinEntrada.Date)
-        {
-            await Swal.FireAsync("Entrada inválida", $"La entrada no puede ser menor a {MinEntrada:dd/MM/yyyy}.", "warning");
             _tab = 0;
             return;
         }

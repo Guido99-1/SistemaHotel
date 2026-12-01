@@ -406,18 +406,25 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
                 .ToListAsync();
 
             // ════════════════════════════════════════════════════
-            // 10) DISTRIBUCIÓN DE ESTADOS DE RESERVA
+            // 10) DISTRIBUCIÓN DE ESTADOS DE RESERVA (MES completo)
             // ════════════════════════════════════════════════════
+            // Se consideran reservas cuya FechaEntrada cae dentro del mes (incluyendo futuras del mes).
+            var finMes = inicioMes.AddMonths(1).AddDays(-1);
             var estadosReservas = await _dbContext.Reservas
                 .Where(r => r.FechaEntrada.HasValue &&
                             r.FechaEntrada.Value.Date >= inicioMes &&
-                            r.FechaEntrada.Value.Date <= hoy)
+                            r.FechaEntrada.Value.Date <= finMes)
                 .GroupBy(r => r.EstadoReserva)
                 .Select(g => new { Estado = g.Key, Total = g.Count() })
                 .ToListAsync();
 
             dto.ReservasReservadas = estadosReservas.FirstOrDefault(x => x.Estado == "RESERVADA")?.Total ?? 0;
-            dto.ReservasConfirmadas = estadosReservas.FirstOrDefault(x => x.Estado == "CONFIRMADA")?.Total ?? 0;
+
+            // CONFIRMADAS: incluye CONFIRMADA + CHECKIN (huésped ya ingresó pero aún no termina su estadía)
+            dto.ReservasConfirmadas =
+                  (estadosReservas.FirstOrDefault(x => x.Estado == "CONFIRMADA")?.Total ?? 0)
+                + (estadosReservas.FirstOrDefault(x => x.Estado == "CHECKIN")?.Total ?? 0);
+
             dto.ReservasFinalizadas = estadosReservas.FirstOrDefault(x => x.Estado == "FINALIZADA")?.Total ?? 0;
             dto.ReservasCanceladas = estadosReservas.FirstOrDefault(x => x.Estado == "CANCELADA")?.Total ?? 0;
 
@@ -457,22 +464,45 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
                             r.FechaCreacion.Value.Date <= finMesAnterior)
                 .SumAsync(r => r.PrecioInicial ?? 0m);
 
-            // Detección de festivos vs normales (basado en tarifa $20 = festivo, $15 = normal)
-            // En la observación NO está el detalle, usamos cantidad de personas + precio
-            // Para simplificar: si el precio total dividido por personas y noches es 20, es festivo
+            // ✅ Detección por TAG en la observación (confiable, sin heurísticas).
+            // Formato: "GERENCIA - FESTIVO - X noches - ..." o "GERENCIA - NORMAL - ..."
+            // Reservas antiguas sin tag se infieren por la tarifa por persona/noche como fallback.
             foreach (var r in reservasGerenciaMes)
             {
-                int personas = r.CantidadPersonas > 0 ? r.CantidadPersonas : 1;
-                int noches = (r.FechaSalidaReserva.HasValue && r.FechaEntrada.HasValue)
-                    ? Math.Max(1, (r.FechaSalidaReserva.Value.Date - r.FechaEntrada.Value.Date).Days)
-                    : 1;
+                var obs = r.Observacion ?? "";
+                var precio = r.PrecioInicial ?? 0m;
 
-                decimal tarifa = (r.PrecioInicial ?? 0m) / (personas * noches);
+                bool esFestivo;
 
-                if (Math.Abs(tarifa - 20m) < 0.5m)
-                    dto.ReservasGerenciaFestivo++;
+                if (obs.Contains("FESTIVO", StringComparison.OrdinalIgnoreCase))
+                {
+                    esFestivo = true;
+                }
+                else if (obs.Contains("NORMAL", StringComparison.OrdinalIgnoreCase))
+                {
+                    esFestivo = false;
+                }
                 else
+                {
+                    // Fallback para reservas legacy sin tag
+                    int personas = r.CantidadPersonas > 0 ? r.CantidadPersonas : 1;
+                    int noches = (r.FechaSalidaReserva.HasValue && r.FechaEntrada.HasValue)
+                        ? Math.Max(1, (r.FechaSalidaReserva.Value.Date - r.FechaEntrada.Value.Date).Days)
+                        : 1;
+                    decimal tarifa = precio / (personas * noches);
+                    esFestivo = Math.Abs(tarifa - 20m) < 0.5m;
+                }
+
+                if (esFestivo)
+                {
+                    dto.ReservasGerenciaFestivo++;
+                    dto.IngresosGerenciaFestivo += precio;
+                }
+                else
+                {
                     dto.ReservasGerenciaNormal++;
+                    dto.IngresosGerenciaNormal += precio;
+                }
             }
 
             // Ingresos diarios de gerencia (mes)

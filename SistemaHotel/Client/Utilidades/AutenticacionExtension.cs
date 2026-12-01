@@ -25,6 +25,10 @@ namespace SistemaHotel.Client.Utilidades
             {
                 await _sessionStorage.SetItemAsStringAsync("jwtToken", loginResponse.Token);
 
+                // Persistir refresh token si viene
+                if (!string.IsNullOrEmpty(loginResponse.RefreshToken))
+                    await _sessionStorage.SetItemAsStringAsync("refreshToken", loginResponse.RefreshToken);
+
                 UsuarioDTO usuario = loginResponse.Usuario;
                 claimsPrincipal = new ClaimsPrincipal(new ClaimsIdentity(new List<Claim>
                 {
@@ -38,9 +42,18 @@ namespace SistemaHotel.Client.Utilidades
             {
                 claimsPrincipal = _sinInformacion;
                 await _sessionStorage.RemoveItemAsync("jwtToken");
+                await _sessionStorage.RemoveItemAsync("refreshToken");
             }
 
             NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(claimsPrincipal)));
+        }
+
+        /// <summary>
+        /// Devuelve el refresh token almacenado (si existe).
+        /// </summary>
+        public async Task<string?> ObtenerRefreshToken()
+        {
+            return await _sessionStorage.GetItemAsStringAsync("refreshToken");
         }
 
         public override async Task<AuthenticationState> GetAuthenticationStateAsync()
@@ -68,6 +81,7 @@ namespace SistemaHotel.Client.Utilidades
         public async Task Logout()
         {
             await _sessionStorage.RemoveItemAsync("jwtToken");
+            await _sessionStorage.RemoveItemAsync("refreshToken");
             NotifyAuthenticationStateChanged(Task.FromResult(new AuthenticationState(_sinInformacion)));
         }
 

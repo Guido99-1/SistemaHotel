@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SistemaHotel.Server.Models;
 using SistemaHotel.Server.Repositorio.Contratos;
+using SistemaHotel.Server.Utilidades;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Globalization;
@@ -12,9 +13,11 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
     public class ReservaRepositorio : IReservaRepositorio
     {
         private readonly DbhotelBlazorContext _dbContext;
-        public ReservaRepositorio(DbhotelBlazorContext dbContext)
+        private readonly IFechaService _fechaService;
+        public ReservaRepositorio(DbhotelBlazorContext dbContext, IFechaService fechaService)
         {
             _dbContext = dbContext;
+            _fechaService = fechaService;
         }
 
         public async Task<IQueryable<Reserva>> Consultar(Expression<Func<Reserva, bool>> filtro = null)
@@ -46,8 +49,9 @@ namespace SistemaHotel.Server.Repositorio.Implementacion
                 if (salida <= entrada)
                     throw new InvalidOperationException("La fecha de salida debe ser mayor a la fecha de entrada.");
 
-                // ✅ FIX #6: validar fechas pasadas (defensa en backend, no confiar solo en UI)
-                if (entrada < DateTime.Today)
+                // ✅ FIX #6: validar fechas pasadas usando la zona horaria del hotel (Ecuador),
+                // no la del servidor (que puede estar en Chicago/UTC).
+                if (entrada < _fechaService.Today)
                     throw new InvalidOperationException("La fecha de entrada no puede ser anterior a hoy.");
 
                 // ✅ Validar solapamiento (Recepción activa + Reservas)

@@ -1,3 +1,4 @@
+using AspNetCoreRateLimit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
@@ -11,6 +12,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+
+// ✅ Rate Limiting (protección contra fuerza bruta en /login y /refresh)
+builder.Services.AddOptions();
+builder.Services.AddMemoryCache();
+builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
+builder.Services.AddInMemoryRateLimiting();
+builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
 
 builder.Services.AddDbContext<DbhotelBlazorContext>(options =>
 {
@@ -109,6 +117,9 @@ app.Use(async (context, next) =>
 app.UseRouting();
 
 app.UseCors("AllowBlazorClient");
+
+// ✅ Rate Limiting middleware (debe ir antes de Authentication para bloquear ANTES de procesar credenciales)
+app.UseIpRateLimiting();
 
 // ✅ IMPORTANTE: si vas a usar [Authorize] en controllers, deben existir:
 app.UseAuthentication();

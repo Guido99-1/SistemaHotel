@@ -45,17 +45,6 @@
             </div>
         </MudItem>
         <MudItem xs="12" sm="6" md="3">
-            <div class="kpi-card-flat" style="border-left: 4px solid #E8A668;">
-                <div class="kpi-icon-box" style="background: #FAF1E7;">
-                    <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Style="color: #E8A668; font-size: 28px;" />
-                </div>
-                <div>
-                    <div class="kpi-label">Penalidades</div>
-                    <div class="kpi-value" style="color: #E8A668;">@($"${TotalPenalidades:N2}")</div>
-                </div>
-            </div>
-        </MudItem>
-        <MudItem xs="12" sm="6" md="3">
             <div class="kpi-card-flat" style="border-left: 4px solid #424E5F;">
                 <div class="kpi-icon-box" style="background: #F0F2F5;">
                     <MudIcon Icon="@Icons.Material.Filled.Savings" Style="color: #424E5F; font-size: 28px;" />
@@ -63,6 +52,17 @@
                 <div>
                     <div class="kpi-label">Adelantos</div>
                     <div class="kpi-value" style="color: #424E5F;">@($"${TotalAdelantos:N2}")</div>
+                </div>
+            </div>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <div class="kpi-card-flat" style="border-left: 4px solid #E8A668;">
+                <div class="kpi-icon-box" style="background: #FAF1E7;">
+                    <MudIcon Icon="@Icons.Material.Filled.Payments" Style="color: #E8A668; font-size: 28px;" />
+                </div>
+                <div>
+                    <div class="kpi-label">$ Recepción</div>
+                    <div class="kpi-value" style="color: #E8A668;">@($"${TotalCanceladoRecepcion:N2}")</div>
                 </div>
             </div>
         </MudItem>
@@ -165,11 +165,14 @@
                     <MudChip Style="background: #EBF2F9; color: #5C8DC2; font-weight: 600;" Icon="@Icons.Material.Filled.Receipt">
                         Total: @listaFiltrada.Count
                     </MudChip>
-                    <MudChip Style="background: #EFF5EF; color: #6FA776; font-weight: 600;" Icon="@Icons.Material.Filled.AttachMoney">
-                        Ingresos: $@TotalIngresos.ToString("N2")
+                    <MudChip Style="background: #F0F2F5; color: #424E5F; font-weight: 600;" Icon="@Icons.Material.Filled.Savings">
+                        Adelantos: $@TotalAdelantos.ToString("N2")
                     </MudChip>
-                    <MudChip Style="background: #FAF1E7; color: #E8A668; font-weight: 600;" Icon="@Icons.Material.Filled.WarningAmber">
-                        Penalidades: $@TotalPenalidades.ToString("N2")
+                    <MudChip Style="background: #FAF1E7; color: #E8A668; font-weight: 600;" Icon="@Icons.Material.Filled.Payments">
+                        $ Recepción: $@TotalCanceladoRecepcion.ToString("N2")
+                    </MudChip>
+                    <MudChip Style="background: #EFF5EF; color: #6FA776; font-weight: 600;" Icon="@Icons.Material.Filled.AttachMoney">
+                        Total: $@TotalIngresos.ToString("N2")
                     </MudChip>
                 </div>
                 <MudStack Row="true" Spacing="2">
@@ -209,7 +212,7 @@
                         <MudTh Style="text-align: center;">Salida</MudTh>
                         <MudTh>Método Pago</MudTh>
                         <MudTh Style="text-align: right;">Adelanto</MudTh>
-                        <MudTh Style="text-align: right;">Penalidad</MudTh>
+                        <MudTh Style="text-align: right;">$ Recepción</MudTh>
                         <MudTh Style="text-align: right;">Total</MudTh>
                     </HeaderContent>
                     <RowTemplate Context="item">
@@ -229,7 +232,17 @@
                         <MudTd Style="text-align: center; color: #424E5F;">@item.FechaEntrada</MudTd>
                         <MudTd Style="text-align: center; color: #424E5F;">@item.FechaSalida</MudTd>
                         <MudTd>
-                            @if (item.MetodoPago == "MIXTO")
+                            @{
+                                var adelantoRow = item.Adelanto ?? 0m;
+                                var restanteRow = item.PrecioRestante ?? 0m;
+                            }
+                            @if (restanteRow <= 0m && adelantoRow > 0m)
+                            {
+                                <MudChip Size="Size.Small" Style="background: #EFF5EF; color: #6FA776; font-weight: 600;" Icon="@Icons.Material.Filled.CheckCircle">
+                                    Pagado en reserva
+                                </MudChip>
+                            }
+                            else if (item.MetodoPago == "MIXTO")
                             {
                                 <MudTooltip Text="@item.NotaMetodoPago" Placement="Placement.Top">
                                     <MudChip Size="Size.Small" Style="background: #EBF2F9; color: #5C8DC2; font-weight: 600;" Icon="@Icons.Material.Filled.CallSplit">MIXTO</MudChip>
@@ -241,16 +254,20 @@
                                     <MudChip Size="Size.Small" Style="background: #F0F2F5; color: #424E5F; font-weight: 600;">OTRO</MudChip>
                                 </MudTooltip>
                             }
-                            else
+                            else if (!string.IsNullOrEmpty(item.MetodoPago))
                             {
                                 <MudChip Size="Size.Small" Style="background: #EFF5EF; color: #6FA776; font-weight: 600;">@item.MetodoPago</MudChip>
                             }
+                            else
+                            {
+                                <span style="color: #9CA3AF;">—</span>
+                            }
                         </MudTd>
-                        <MudTd Style="text-align: right; color: #424E5F;">$@(item.Adelanto?.ToString("N2") ?? "0.00")</MudTd>
-                        <MudTd Style="@($"text-align: right; font-weight: {(item.CostoPenalidad > 0 ? "600" : "400")}; color: {(item.CostoPenalidad > 0 ? "#E8A668" : "#6B7280")};")">
-                            $@(item.CostoPenalidad?.ToString("N2") ?? "0.00")
+                        <MudTd Style="text-align: right; font-weight: 500; color: #5C8DC2;">$@((item.Adelanto ?? 0m).ToString("N2"))</MudTd>
+                        <MudTd Style="text-align: right; font-weight: 600; color: #E8A668;">
+                            $@((item.PrecioRestante ?? 0m).ToString("N2"))
                         </MudTd>
-                        <MudTd Style="text-align: right; font-weight: 600; color: #6FA776;">
+                        <MudTd Style="text-align: right; font-weight: 700; color: #6FA776;">
                             $@(item.TotalPagado?.ToString("N2") ?? "0.00")
                         </MudTd>
                     </RowTemplate>
@@ -302,6 +319,7 @@
     private decimal TotalIngresos => listaFiltrada.Sum(x => x.TotalPagado ?? 0);
     private decimal TotalPenalidades => listaFiltrada.Sum(x => x.CostoPenalidad ?? 0);
     private decimal TotalAdelantos => listaFiltrada.Sum(x => x.Adelanto ?? 0);
+    private decimal TotalCanceladoRecepcion => listaFiltrada.Sum(x => x.PrecioRestante ?? 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -419,8 +437,8 @@
 
         var encabezados = new List<string>
         {
-            "Cliente", "Tipo Doc", "Documento", "Habitación", "Entrada",
-            "Salida", "Método de Pago (Detalle)", "Adelanto", "Penalidad", "Total"
+            "Cliente", "Tipo Doc", "Documento", "Habitación", "Entrada", "Salida",
+            "Método Pago", "Adelanto", "$ Recepción", "Total"
         };
 
         var datos = listaFiltrada.Select(x => new object[]
@@ -431,13 +449,13 @@
             x.NroHabitacion ?? "",
             x.FechaEntrada ?? "",
             x.FechaSalida ?? "",
-            x.MetodoPagoDetallado,
+            ObtenerMetodoPagoRecepcion(x),
             x.Adelanto ?? 0m,
-            x.CostoPenalidad ?? 0m,
+            x.PrecioRestante ?? 0m,
             x.TotalPagado ?? 0m
         }).ToList();
 
-        var anchos = new double[] { 30, 14, 18, 14, 14, 14, 45, 14, 14, 14 };
+        var anchos = new double[] { 30, 14, 18, 14, 14, 14, 35, 14, 14, 14 };
         var colsMoneda = new int[] { 7, 8, 9 };
 
         await _excelService.GenerarReporte(
@@ -453,14 +471,29 @@
         );
     }
 
+    /// <summary>
+    /// Devuelve el método de pago de la recepción de forma legible para reportes.
+    /// Si no hay saldo cancelado en recepción (pagado todo en la reserva), lo indica.
+    /// </summary>
+    private string ObtenerMetodoPagoRecepcion(ReporteDTO x)
+    {
+        var adelanto = x.Adelanto ?? 0m;
+        var restante = x.PrecioRestante ?? 0m;
+
+        if (restante <= 0m && adelanto > 0m)
+            return "Pagado en reserva (Transferencia)";
+
+        return x.MetodoPagoDetallado;
+    }
+
     private async Task ExportarPdf()
     {
         if (!listaFiltrada.Any()) return;
 
         var encabezados = new List<string>
         {
-            "Cliente", "Tipo Doc", "Documento", "Habitación", "Entrada",
-            "Salida", "Método de Pago", "Adelanto", "Penalidad", "Total"
+            "Cliente", "Tipo Doc", "Documento", "Habitación", "Entrada", "Salida",
+            "Método Pago", "Adelanto", "$ Recepción", "Total"
         };
 
         var datos = listaFiltrada.Select(x => new object[]
@@ -471,17 +504,17 @@
             x.NroHabitacion ?? "",
             x.FechaEntrada ?? "",
             x.FechaSalida ?? "",
-            x.MetodoPagoDetallado,
+            ObtenerMetodoPagoRecepcion(x),
             x.Adelanto ?? 0m,
-            x.CostoPenalidad ?? 0m,
+            x.PrecioRestante ?? 0m,
             x.TotalPagado ?? 0m
         }).ToList();
 
         var totales = new List<TotalReporte>
         {
             new() { Etiqueta = "Adelantos", Valor = TotalAdelantos },
-            new() { Etiqueta = "Penalidades", Valor = TotalPenalidades },
-            new() { Etiqueta = "Ingresos", Valor = TotalIngresos }
+            new() { Etiqueta = "$ Recepción", Valor = TotalCanceladoRecepcion },
+            new() { Etiqueta = "Total", Valor = TotalIngresos }
         };
 
         await _pdfService.GenerarReporte(
